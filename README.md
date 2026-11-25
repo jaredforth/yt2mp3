@@ -4,9 +4,9 @@
 
 ![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
 
-Turn a YouTube link into an mp3 in the current directory. One self-contained binary:
-[yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org) are embedded
-and unpacked to `~/Library/Caches/yt2mp3` on first run, so nothing else needs installing.
+Turn a YouTube link into an mp3 in the current directory. A ~1.4 MB binary. On first run it downloads a pinned, checksum-verified
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) to `~/Library/Caches/yt2mp3` (needs network, `curl` and `shasum`, both
+ship with macOS). Audio is decoded with symphonia and encoded with LAME in-process, so no ffmpeg.
 
 ## Usage
 
@@ -19,10 +19,7 @@ only the single video. Exit code is `yt-dlp`'s, or `2` if no URL is given.
 
     cargo install --path .
 
-`build.rs` downloads the pinned yt-dlp and ffmpeg into `vendor/` and verifies their SHA-256
-checksums, refusing to build on a mismatch. The first build needs network and `curl`.
-
-macOS arm64 only. Other targets fail the build with a clear message.
+macOS only (the pinned yt-dlp is the macOS build).
 
 ## Test
 
@@ -35,8 +32,8 @@ real videos, including ones from @jaredforthmusic, so they need network access. 
 ## Updating yt-dlp
 
 YouTube changes break old yt-dlp versions every few weeks. Bump `YTDLP_URL` and `YTDLP_SHA`
-in `build.rs` (checksum from the release's `SHA2-256SUMS`) and rebuild.
+in `src/lib.rs` (checksum from the release's `SHA2-256SUMS`) and rebuild.
 
 ## License
 
-GPL-3.0-or-later (see `LICENSE`). Embeds a GPL ffmpeg build; yt-dlp is Unlicense.
+GPL-3.0-or-later (see `LICENSE`). Links LAME (LGPL) and symphonia (MPL-2.0); downloads yt-dlp (Unlicense) at runtime.
