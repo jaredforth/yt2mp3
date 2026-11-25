@@ -1,9 +1,40 @@
+<p align="center"><img src="logo.svg" width="128" alt="yt2mp3 logo"></p>
+
 # yt2mp3
 
-Download a YouTube link as mp3 into the current directory. Single self-contained binary:
-yt-dlp and ffmpeg are embedded and unpacked to `~/Library/Caches/yt2mp3` on first run.
+Turn a YouTube link into an mp3 in the current directory. One self-contained binary:
+[yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org) are embedded
+and unpacked to `~/Library/Caches/yt2mp3` on first run, so nothing else needs installing.
 
-    cargo install --path .     # build.rs downloads + checksum-verifies the tools (macOS arm64 only)
+## Usage
+
     yt2mp3 <youtube-url>
 
-Licensed GPL-3.0-or-later (embeds a GPL ffmpeg build; yt-dlp is Unlicense).
+Writes `<video title>.mp3` (best VBR quality) next to where you ran it. Playlist links download
+only the single video. Exit code is `yt-dlp`'s, or `2` if no URL is given.
+
+## Install
+
+    cargo install --path .
+
+`build.rs` downloads the pinned yt-dlp and ffmpeg into `vendor/` and verifies their SHA-256
+checksums, refusing to build on a mismatch. The first build needs network and `curl`.
+
+macOS arm64 only. Other targets fail the build with a clear message.
+
+## Test
+
+    cargo test
+
+Unit tests are offline. Integration tests (`tests/real.rs`) run the real binary and download
+real videos, including ones from @jaredforthmusic, so they need network access. Coverage:
+`cargo llvm-cov` (currently 100%).
+
+## Updating yt-dlp
+
+YouTube changes break old yt-dlp versions every few weeks. Bump `YTDLP_URL` and `YTDLP_SHA`
+in `build.rs` (checksum from the release's `SHA2-256SUMS`) and rebuild.
+
+## License
+
+GPL-3.0-or-later (see `LICENSE`). Embeds a GPL ffmpeg build; yt-dlp is Unlicense.
