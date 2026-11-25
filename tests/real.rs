@@ -1,4 +1,4 @@
-// Integration tests: run the real binary. The mp3 test hits YouTube and needs yt-dlp + ffmpeg on PATH.
+// Integration tests: run the real binary. The download tests hit YouTube (needs network).
 use std::process::Command;
 
 fn bin() -> Command {
@@ -13,15 +13,45 @@ fn no_args_prints_usage() {
 }
 
 #[test]
-fn downloads_real_video_as_mp3() {
-    let dir = std::env::temp_dir().join(format!("yt2mp3-it-{}", std::process::id()));
+fn bad_url_fails() {
+    let dir = std::env::temp_dir().join(format!("yt2mp3-it-{}-bad", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    // "Me at the zoo": the first YouTube video, 19s, stable.
-    let status = bin().arg("https://www.youtube.com/watch?v=jNQXAC9IVRw").current_dir(&dir).status().unwrap();
+    let status = bin().arg("https://www.youtube.com/watch?v=aaaaaaaaaaa").current_dir(&dir).status().unwrap();
+    assert!(!status.success());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Download `id` as mp3 and sanity-check it: valid header and a size consistent with `secs` of audio.
+fn check(id: &str, secs: u64) {
+    let dir = std::env::temp_dir().join(format!("yt2mp3-it-{}-{id}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let status = bin().arg(format!("https://www.youtube.com/watch?v={id}")).current_dir(&dir).status().unwrap();
     assert!(status.success());
     let mp3 = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).find(|p| p.extension().is_some_and(|e| e == "mp3")).expect("no mp3 written");
     let bytes = std::fs::read(&mp3).unwrap();
-    assert!(bytes.len() > 50_000, "mp3 too small: {}", bytes.len());
-    assert!(bytes.starts_with(b"ID3") || bytes[0] == 0xFF, "not an mp3");
+    // ponytail: size heuristic (>=10KB/s of audio at V0) instead of decoding; add ffprobe if it proves too loose.
+    assert!(bytes.len() as u64 > secs * 10_000, "{id}: mp3 too small: {}", bytes.len());
+    assert!(bytes.starts_with(b"ID3") || bytes[0] == 0xFF, "{id}: not an mp3");
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn zoo() {
+    check("jNQXAC9IVRw", 19); // "Me at the zoo", first YouTube video
+}
+
+// Videos from the @jaredforthmusic channel.
+#[test]
+fn channel_overture() {
+    check("SAT9SmqlP_M", 99);
+}
+
+#[test]
+fn channel_entracte() {
+    check("XgtXjwrK_0Y", 77);
+}
+
+#[test]
+fn channel_alone_together() {
+    check("Bo7coYfJfYo", 331);
 }
