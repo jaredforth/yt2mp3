@@ -2,6 +2,8 @@
 
 # yt2mp3
 
+![coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
+
 Turn a YouTube link into an mp3 in the current directory. One self-contained binary:
 [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org) are embedded
 and unpacked to `~/Library/Caches/yt2mp3` on first run, so nothing else needs installing.
@@ -28,7 +30,7 @@ macOS arm64 only. Other targets fail the build with a clear message.
 
 Unit tests are offline. Integration tests (`tests/real.rs`) run the real binary and download
 real videos, including ones from @jaredforthmusic, so they need network access. Coverage:
-`cargo llvm-cov` (currently 100%).
+`scripts/coverage.sh` runs everything under `cargo llvm-cov` and refreshes the badge above.
 
 ## Updating yt-dlp
 
