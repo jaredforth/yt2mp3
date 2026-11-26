@@ -12,8 +12,9 @@ ship with macOS). Audio is decoded with symphonia and encoded with LAME in-proce
 
     yt2mp3 <youtube-url>
 
-Writes `<video title>.mp3` (best VBR quality) next to where you ran it. Playlist links download
-only the single video. Exit code is `yt-dlp`'s, or `2` if no URL is given.
+Writes `<video title>.mp3` (best VBR quality) next to where you ran it. A playlist link downloads
+every video into a `<playlist title>/` directory (unavailable videos are skipped). Exit code is
+`yt-dlp`'s (or `1` if a transcode fails), or `2` if no URL is given.
 
 ## Install
 

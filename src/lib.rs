@@ -15,8 +15,9 @@ const YTDLP_URL: &str = "https://github.com/yt-dlp/yt-dlp/releases/download/2026
 const YTDLP_SHA: &str = "57654854886d0398a798895aadf5173e2749fbb5e249b9f3728022ab376e11fb";
 
 /// yt-dlp downloads the AAC (m4a) stream untouched and prints its final path; we transcode it ourselves.
+/// Playlists land in a `<playlist title>/` dir; `-i` keeps going past unavailable videos.
 fn args(url: &str) -> Vec<String> {
-    ["-f", "bestaudio[ext=m4a]", "--no-playlist", "-q", "--no-warnings", "--no-simulate", "--print", "after_move:filepath", "-o", "%(title)s.%(ext)s", url]
+    ["-f", "bestaudio[ext=m4a]", "-i", "-q", "--no-warnings", "--no-simulate", "--print", "after_move:filepath", "-o", "%(playlist_title|.)s/%(title)s.%(ext)s", url]
         .map(String::from)
         .to_vec()
 }
@@ -103,24 +104,25 @@ pub fn run(argv: &[String], program: &Path) -> i32 {
             return 1;
         }
     };
-    if !out.status.success() {
-        return out.status.code().unwrap_or(1);
-    }
     let stdout = String::from_utf8_lossy(&out.stdout);
-    let Some(src) = stdout.lines().last().map(PathBuf::from) else {
+    let files: Vec<PathBuf> = stdout.lines().filter(|l| !l.is_empty()).map(PathBuf::from).collect();
+    let mut code = if out.status.success() { 0 } else { out.status.code().unwrap_or(1) };
+    if files.is_empty() && code == 0 {
         eprintln!("yt-dlp reported no output file");
         return 1;
-    };
-    match transcode(&src, &src.with_extension("mp3")) {
-        Ok(()) => {
-            let _ = fs::remove_file(&src);
-            0
-        }
-        Err(e) => {
-            eprintln!("transcode failed for {}: {e}", src.display());
-            1
+    }
+    for src in files {
+        match transcode(&src, &src.with_extension("mp3")) {
+            Ok(()) => {
+                let _ = fs::remove_file(&src);
+            }
+            Err(e) => {
+                eprintln!("transcode failed for {}: {e}", src.display());
+                code = 1;
+            }
         }
     }
+    code
 }
 
 /// Fetch yt-dlp into the cache dir if missing, then run.
