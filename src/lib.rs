@@ -15,9 +15,9 @@ const YTDLP_URL: &str = "https://github.com/yt-dlp/yt-dlp/releases/download/2026
 const YTDLP_SHA: &str = "57654854886d0398a798895aadf5173e2749fbb5e249b9f3728022ab376e11fb";
 
 /// yt-dlp downloads the AAC (m4a) stream untouched and prints its final path; we transcode it ourselves.
-/// Playlists land in a `<playlist title>/` dir; `-i` keeps going past unavailable videos.
+/// Playlists land in a `<playlist title>/` dir, tracks prefixed `<n>-`; `-i` keeps going past unavailable videos.
 fn args(url: &str) -> Vec<String> {
-    ["-f", "bestaudio[ext=m4a]", "-i", "-q", "--no-warnings", "--no-simulate", "--print", "after_move:filepath", "-o", "%(playlist_title|.)s/%(title)s.%(ext)s", url]
+    ["-f", "bestaudio[ext=m4a]", "-i", "-q", "--no-warnings", "--no-simulate", "--print", "after_move:filepath", "-o", "%(playlist_title|.)s/%(playlist_index&{}-|)s%(title)s.%(ext)s", url]
         .map(String::from)
         .to_vec()
 }
